@@ -315,7 +315,7 @@ function bump(id, kind) {
   const el = $(`[data-id="${id}"]`); if (!el) return;
   let c = el.querySelector('.cnt'); if (!c) { c = document.createElement('span'); c.className = 'cnt'; el.appendChild(c); }
   c.textContent = load[id];
-  el.classList.remove('hit', 'drop'); void el.offsetWidth; el.classList.add(kind || 'hit');
+  if (kind) { const t = document.createElement('span'); t.className = 'tag ' + kind; t.textContent = kind === 'hit' ? 'cache hit' : 'throttled'; el.appendChild(t); setTimeout(() => t.remove(), 1400); }
 }
 function pickNext(n) {
   const o = outs(n.id); if (!o.length) return [];
@@ -328,7 +328,7 @@ function sendDot(edge, color, done) {
   const path = document.createElementNS(SVGNS, 'path'); path.setAttribute('d', curve(s.x, s.y, t.x, t.y));
   const dot = document.createElementNS(SVGNS, 'circle'); dot.setAttribute('r', 5); dot.setAttribute('class', 'req'); dot.style.fill = color;
   simLayer.appendChild(dot);
-  const len = path.getTotalLength(), dur = 500 + Math.min(len, 500), t0 = performance.now();
+  const len = path.getTotalLength(), dur = Math.max(700, len / 0.22), t0 = performance.now();
   (function step(now) {
     const k = Math.min(1, (now - t0) / dur), p = path.getPointAtLength(k * len);
     dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y);
@@ -349,13 +349,13 @@ function spawn() {
   const cl = srcs.filter(n => n.type === 'client'); if (cl.length) srcs = cl;
   if (!srcs.length) return;
   const n = srcs[Math.floor(Math.random() * srcs.length)];
-  const color = ['#F2C14E', '#5FBED0', '#F27BA4', '#A99BEF', '#4FC08D'][total++ % 5];
+  const color = '#F2C14E'; total++;
   bump(n.id); pickNext(n).forEach(e => sendDot(e, color, () => arrive(e.to, color, 1, new Set([n.id]))));
 }
 function setSim(on) {
   simOn = on; clearInterval(simTimer);
   const btn = $('#sim'); btn.textContent = on ? '■ Stop traffic' : '▶ Simulate traffic'; btn.classList.toggle('on', on);
-  if (on) { load = {}; total = 0; document.querySelectorAll('.cnt').forEach(c => c.remove()); spawn(); simTimer = setInterval(spawn, 450); }
+  if (on) { load = {}; total = 0; document.querySelectorAll('.cnt').forEach(c => c.remove()); spawn(); simTimer = setInterval(spawn, 1300); }
 }
 $('#sim').onclick = () => setSim(!simOn);
 })();

@@ -84,6 +84,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 #sim-layer{pointer-events:none}
 .req{stroke:var(--bg);stroke-width:1.5}
 .node .cnt{position:absolute;bottom:-9px;right:-6px;min-width:20px;padding:0 5px;border-radius:9px;background:var(--bg);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);color:var(--txt);font:400 11px/17px var(--marker);text-align:center}
-.node.hit{animation:flashg .35s ease-out}.node.drop{animation:flashr .35s ease-out}
-@keyframes flashg{from{background:color-mix(in srgb,var(--c) 35%,var(--bg))}}
-@keyframes flashr{from{background:color-mix(in srgb,#E5676B 45%,var(--bg))}}
+.node .tag{position:absolute;top:-17px;left:50%;transform:translateX(-50%);white-space:nowrap;font:400 12px/1 var(--script);color:var(--good);animation:tagfade 1.4s ease-out forwards}
+.node .tag.drop{color:var(--bad)}
+@keyframes tagfade{0%,70%{opacity:1}100%{opacity:0}}
