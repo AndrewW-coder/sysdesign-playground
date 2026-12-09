@@ -302,4 +302,60 @@ try { const s = JSON.parse(localStorage.getItem('sdp')); if (s && s.nodes) state
 seq = state.nodes.reduce((m, n) => Math.max(m, parseInt(String(n.id).replace(/\D/g, '')) || 0), 0) + 1;
 renderConcepts(); renderAll(); fitView();
 if (!state.nodes.length) { tsel.value = 'shortener'; tsel.dispatchEvent(new Event('change')); }
+
+// ---------- traffic simulation ----------
+const SVGNS = 'http://www.w3.org/2000/svg';
+const simLayer = document.createElementNS(SVGNS, 'g'); simLayer.id = 'sim-layer'; $('#edges').appendChild(simLayer);
+const SPLIT = new Set(['lb', 'gateway', 'dns', 'shard']);      // pick ONE outgoing edge
+const HITS = { cache: 0.7, localcache: 0.7, cdn: 0.7 };        // chance the request is answered here
+let simOn = false, simTimer = null, rr = {}, load = {}, total = 0;
+const outs = id => state.edges.filter(e => e.from === id);
+function bump(id, kind) {
+  load[id] = (load[id] || 0) + 1;
+  const el = $(`[data-id="${id}"]`); if (!el) return;
+  let c = el.querySelector('.cnt'); if (!c) { c = document.createElement('span'); c.className = 'cnt'; el.appendChild(c); }
+  c.textContent = load[id];
+  el.classList.remove('hit', 'drop'); void el.offsetWidth; el.classList.add(kind || 'hit');
+}
+function pickNext(n) {
+  const o = outs(n.id); if (!o.length) return [];
+  if (SPLIT.has(n.type)) { rr[n.id] = ((rr[n.id] ?? -1) + 1) % o.length; return [o[rr[n.id]]]; }
+  return o;
+}
+function sendDot(edge, color, done) {
+  const a = nodeById(edge.from), b = nodeById(edge.to); if (!a || !b) return;
+  const s = anchor(a, 'out'), t = anchor(b, 'in');
+  const path = document.createElementNS(SVGNS, 'path'); path.setAttribute('d', curve(s.x, s.y, t.x, t.y));
+  const dot = document.createElementNS(SVGNS, 'circle'); dot.setAttribute('r', 5); dot.setAttribute('class', 'req'); dot.style.fill = color;
+  simLayer.appendChild(dot);
+  const len = path.getTotalLength(), dur = 500 + Math.min(len, 500), t0 = performance.now();
+  (function step(now) {
+    const k = Math.min(1, (now - t0) / dur), p = path.getPointAtLength(k * len);
+    dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y);
+    if (k < 1) requestAnimationFrame(step); else { dot.remove(); done(); }
+  })(t0);
+}
+function arrive(id, color, depth, seen) {
+  const n = nodeById(id); if (!n) return;
+  if (depth > 14 || seen.has(id)) return; seen = new Set(seen).add(id);
+  if (HITS[n.type] && Math.random() < HITS[n.type]) { bump(id, 'hit'); return; }   // cache hit: stop here
+  if (n.type === 'limiter' && Math.random() < 0.15) { bump(id, 'drop'); return; }   // throttled
+  bump(id);
+  pickNext(n).forEach(e => sendDot(e, color, () => arrive(e.to, color, depth + 1, seen)));
+}
+function spawn() {
+  const hasIn = new Set(state.edges.map(e => e.to));
+  let srcs = state.nodes.filter(n => !hasIn.has(n.id) && outs(n.id).length);
+  const cl = srcs.filter(n => n.type === 'client'); if (cl.length) srcs = cl;
+  if (!srcs.length) return;
+  const n = srcs[Math.floor(Math.random() * srcs.length)];
+  const color = ['#F2C14E', '#5FBED0', '#F27BA4', '#A99BEF', '#4FC08D'][total++ % 5];
+  bump(n.id); pickNext(n).forEach(e => sendDot(e, color, () => arrive(e.to, color, 1, new Set([n.id]))));
+}
+function setSim(on) {
+  simOn = on; clearInterval(simTimer);
+  const btn = $('#sim'); btn.textContent = on ? '■ Stop traffic' : '▶ Simulate traffic'; btn.classList.toggle('on', on);
+  if (on) { load = {}; total = 0; document.querySelectorAll('.cnt').forEach(c => c.remove()); spawn(); simTimer = setInterval(spawn, 450); }
+}
+$('#sim').onclick = () => setSim(!simOn);
 })();
