@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Design Playground</title>
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+<header>
+  <h1>System Design <span>Playground</span></h1>
+  <div class="actions">
+    <select id="template"><option value="">Load a starter design…</option></select>
+    <button id="btn-undo" title="Ctrl+Z">Undo</button>
+    <button id="btn-clear">Clear</button>
+    <button id="btn-export">Export JSON</button>
+  </div>
+</header>
+<main>
+  <aside id="palette"></aside>
+  <section id="canvas">
+    <div id="world">
+      <svg id="edges"><defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6E6E6E"/></marker>
+        <marker id="arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E5676B"/></marker>
+      </defs><g id="edge-layer"></g><path id="edge-draft" class="draft"/></svg>
+      <div id="snap-ghost"></div>
+    </div>
+    <div id="zoombar"><button id="zoom-out" title="Zoom out (scroll)">−</button><button id="zoom-pct" title="Reset to 100%">100%</button><button id="zoom-in" title="Zoom in (scroll)">+</button><button id="zoom-fit" title="Zoom to fit all blocks">Fit</button></div>
+    <div id="hint">Drag blocks from the left onto the canvas. Drag the <b>●</b> handle from one block onto another to connect. Click a connection or select a block + <kbd>Del</kbd> to remove. Drag the background to pan, scroll to zoom.</div>
+  </section>
+  <aside id="side">
+    <nav><button class="tab active" data-tab="concepts">Concepts</button><button class="tab" data-tab="review">Review <i id="badge"></i></button></nav>
+    <div id="tab-concepts" class="tabbody"><input id="search" placeholder="Search concepts…"><div id="concept-list"></div></div>
+    <div id="tab-review" class="tabbody" hidden></div>
+  </aside>
+</main>
+<div id="tooltip" hidden></div>
+<script src="icons.js?v=7"></script>
+<script src="data.js?v=7"></script>
+<script src="app.js?v=7"></script>
+</body>
+</html>
