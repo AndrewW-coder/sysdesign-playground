@@ -308,6 +308,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const simLayer = document.createElementNS(SVGNS, 'g'); simLayer.id = 'sim-layer'; $('#edges').appendChild(simLayer);
 const SPLIT = new Set(['lb', 'gateway', 'dns', 'shard']);      // pick ONE outgoing edge
 const HITS = { cache: 0.7, localcache: 0.7, cdn: 0.7 };        // chance the request is answered here
+const speed = () => parseFloat($('#sim-speed').value);
 let simOn = false, simTimer = null, rr = {}, load = {}, total = 0;
 const outs = id => state.edges.filter(e => e.from === id);
 function bump(id, kind) {
@@ -328,7 +329,7 @@ function sendDot(edge, color, done) {
   const path = document.createElementNS(SVGNS, 'path'); path.setAttribute('d', curve(s.x, s.y, t.x, t.y));
   const dot = document.createElementNS(SVGNS, 'circle'); dot.setAttribute('r', 5); dot.setAttribute('class', 'req'); dot.style.fill = color;
   simLayer.appendChild(dot);
-  const len = path.getTotalLength(), dur = Math.max(700, len / 0.22), t0 = performance.now();
+  const len = path.getTotalLength(), dur = Math.max(700, len / 0.22) / speed(), t0 = performance.now();
   (function step(now) {
     const k = Math.min(1, (now - t0) / dur), p = path.getPointAtLength(k * len);
     dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y);
@@ -355,7 +356,8 @@ function spawn() {
 function setSim(on) {
   simOn = on; clearInterval(simTimer);
   const btn = $('#sim'); btn.textContent = on ? '■ Stop traffic' : '▶ Simulate traffic'; btn.classList.toggle('on', on);
-  if (on) { load = {}; total = 0; document.querySelectorAll('.cnt').forEach(c => c.remove()); spawn(); simTimer = setInterval(spawn, 1300); }
+  if (on) { load = {}; total = 0; document.querySelectorAll('.cnt').forEach(c => c.remove()); spawn(); simTimer = setInterval(spawn, 1300 / speed()); }
 }
 $('#sim').onclick = () => setSim(!simOn);
+$('#sim-speed').onchange = () => { if (simOn) { clearInterval(simTimer); simTimer = setInterval(spawn, 1300 / speed()); } };
 })();

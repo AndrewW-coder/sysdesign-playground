@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System Design Playground</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header>
@@ -26,7 +26,7 @@
       </defs><g id="edge-layer"></g><path id="edge-draft" class="draft"/></svg>
       <div id="snap-ghost"></div>
     </div>
-    <div id="zoombar"><button id="sim" title="Send fake requests through your design to see how load is distributed">▶ Simulate traffic</button><button id="zoom-out" title="Zoom out (scroll)">−</button><button id="zoom-pct" title="Reset to 100%">100%</button><button id="zoom-in" title="Zoom in (scroll)">+</button><button id="zoom-fit" title="Zoom to fit all blocks">Fit</button></div>
+    <div id="zoombar"><button id="sim" title="Send fake requests through your design to see how load is distributed">▶ Simulate traffic</button><select id="sim-speed" title="Simulation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select><button id="zoom-out" title="Zoom out (scroll)">−</button><button id="zoom-pct" title="Reset to 100%">100%</button><button id="zoom-in" title="Zoom in (scroll)">+</button><button id="zoom-fit" title="Zoom to fit all blocks">Fit</button></div>
     <div id="hint">Drag blocks from the left onto the canvas. Drag the <b>●</b> handle from one block onto another to connect. Click a connection or select a block + <kbd>Del</kbd> to remove. Drag the background to pan, scroll to zoom.</div>
   </section>
   <aside id="side">
@@ -36,8 +36,8 @@
   </aside>
 </main>
 <div id="tooltip" hidden></div>
-<script src="icons.js?v=9"></script>
-<script src="data.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="icons.js?v=10"></script>
+<script src="data.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

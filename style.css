@@ -87,3 +87,4 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .node .tag{position:absolute;top:-17px;left:50%;transform:translateX(-50%);white-space:nowrap;font:400 12px/1 var(--script);color:var(--good);animation:tagfade 1.4s ease-out forwards}
 .node .tag.drop{color:var(--bad)}
 @keyframes tagfade{0%,70%{opacity:1}100%{opacity:0}}
+#sim-speed{padding:4px 6px}
