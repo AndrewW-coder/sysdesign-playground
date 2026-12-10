@@ -7,7 +7,7 @@ var faults = {}, overUntil = {};   // block id -> 'down' | 'slow'; id -> time un
 let state = { nodes: [], edges: [] }, history = [], selected = null, seq = 1, warnIds = new Set();
 
 // ---------- persistence / undo ----------
-const save = () => localStorage.setItem('sdp', JSON.stringify(state));
+const save = () => { localStorage.setItem('sdp', JSON.stringify(state)); document.dispatchEvent(new Event('sdp-change')); };
 function commit() { save(); renderEdges(); analyze(); }
 function snapshot() { history.push(JSON.stringify(state)); if (history.length > 50) history.shift(); }
 function undo() { const h = history.pop(); if (!h) return; state = JSON.parse(h); selected = null; renderAll(); save(); }
@@ -213,7 +213,9 @@ world.addEventListener('pointerdown', e => { if (e.target === world || e.target.
 // ---------- review / analysis ----------
 const tab = {}; document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
-  $('#tab-concepts').hidden = b.dataset.tab !== 'concepts'; $('#tab-review').hidden = b.dataset.tab !== 'review';
+  ['concepts', 'review', 'interview'].forEach(t => { $('#tab-' + t).hidden = b.dataset.tab !== t; });
+  $('main').classList.toggle('wide', b.dataset.tab === 'interview');
+  requestAnimationFrame(() => fitView());
 }));
 function analyze() {
   const N = state.nodes, E = state.edges, ofType = (...t) => N.filter(n => t.includes(n.type));
@@ -454,6 +456,20 @@ $('#fail').onchange = e => {
       say('Cache stampede: a hot key expired, so every request misses at once and falls through to the database. Watch it overload, then recover as the cache refills.');
     }
   }
+};
+function killType(type, count) {
+  const ns = state.nodes.filter(n => n.type === type);
+  if (!ns.length) { say(`Your design has no ${BLOCKS[type].name} to take down.`, 6000); return; }
+  ns.slice(0, count || ns.length).forEach(n => { faults[n.id] = 'down'; applyState(n.id); });
+  if (!simOn) setSim(true);
+  say(type === 'cache' ? 'Cache is down: reads fall through to the database. Watch what happens to the database.' : `${ns.length > 1 && !count ? 'All' : 'One'} ${BLOCKS[type].name.toLowerCase()} is down.${['web', 'micro', 'stateful'].includes(type) ? ' The load balancer skips it, so users should not notice.' : ''}`);
+}
+window.sdp = {
+  state: () => state, load: loadDesign,
+  run(name, arg) {
+    if (name === 'kill-type') return killType(arg.type, arg.count);
+    const f = $('#fail'); f.value = name; f.dispatchEvent(new Event('change'));
+  },
 };
 addEventListener('keydown', e => { if (e.key === 'Escape' && pickMode) { setPick(null); $('#sim-msg').textContent = ''; showStats(); } });
 $('#sim').onclick = () => setSim(!simOn);

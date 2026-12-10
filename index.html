@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System Design Playground</title>
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <header>
@@ -31,9 +31,10 @@
     <div id="hint">Drag blocks from the left onto the canvas. Drag the <b>●</b> handle from one block onto another to connect. Click a connection or select a block + <kbd>Del</kbd> to remove. Drag the background to pan, scroll to zoom.</div>
   </section>
   <aside id="side">
-    <nav><button class="tab active" data-tab="concepts">Concepts</button><button class="tab" data-tab="review">Review <i id="badge"></i></button></nav>
+    <nav><button class="tab active" data-tab="concepts">Concepts</button><button class="tab" data-tab="review">Review <i id="badge"></i></button><button class="tab" data-tab="interview">Interview</button></nav>
     <div id="tab-concepts" class="tabbody"><input id="search" placeholder="Search concepts…"><div id="concept-list"></div></div>
     <div id="tab-review" class="tabbody" hidden></div>
+    <div id="tab-interview" class="tabbody" hidden></div>
   </aside>
 </main>
 <div id="tooltip" hidden></div>
@@ -46,9 +47,10 @@
     <div class="row"><button type="button" id="gen-cancel">Cancel</button><button type="submit" id="gen-go" class="primary">Generate design</button></div>
   </form>
 </dialog>
-<script src="icons.js?v=16"></script>
-<script src="data.js?v=16"></script>
-<script src="gen.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="icons.js?v=18"></script>
+<script src="data.js?v=18"></script>
+<script src="gen.js?v=18"></script>
+<script src="app.js?v=18"></script>
+<script src="interview.js?v=18"></script>
 </body>
 </html>
