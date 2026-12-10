@@ -323,7 +323,7 @@ if (!state.nodes.length) { tsel.value = 'shortener'; tsel.dispatchEvent(new Even
 // ---------- traffic simulation & failures ----------
 const SVGNS = 'http://www.w3.org/2000/svg';
 const simLayer = document.createElementNS(SVGNS, 'g'); simLayer.id = 'sim-layer'; $('#edges').appendChild(simLayer);
-const SPLIT = new Set(['lb', 'gateway', 'dns', 'shard']);      // pick ONE healthy outgoing edge
+const SPLIT = new Set(['client', 'lb', 'gateway', 'dns', 'shard']);      // pick ONE healthy outgoing edge
 const HITS = { cache: 0.7, localcache: 0.7, cdn: 0.7 };        // chance the request is answered here
 const CAP = { sql: 6, nosql: 12, shard: 16, replica: 12, web: 6, stateful: 6, micro: 6, worker: 12, search: 12, cache: 40, queue: 40, stream: 40 }; // requests per 2s window before a block is overloaded
 const speed = () => parseFloat($('#sim-speed').value);
