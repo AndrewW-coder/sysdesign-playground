@@ -24,7 +24,8 @@ aside{background:var(--bg);overflow:auto}
 #canvas{position:relative;overflow:hidden;min-height:0;touch-action:none;background:var(--bg)}
 #world{position:absolute;left:0;top:0;width:6000px;height:4000px;transform-origin:0 0;cursor:grab}
 #canvas.panning #world{cursor:grabbing}
-#zoombar{position:absolute;top:10px;right:12px;display:flex;gap:4px;z-index:5}
+#zoombar{position:absolute;top:10px;left:12px;right:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;z-index:5;pointer-events:none}
+#zoombar>*{pointer-events:auto}
 #zoombar button{min-width:32px;padding:4px 9px}
 #zoom-pct{min-width:54px;color:var(--mut)}
 #edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -88,3 +89,29 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 .node .tag.drop{color:var(--bad)}
 @keyframes tagfade{0%,70%{opacity:1}100%{opacity:0}}
 #sim-speed{padding:4px 6px}
+
+dialog#gen{background:var(--panel,#121212);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:20px 22px;width:min(520px,92vw)}
+dialog#gen::backdrop{background:rgba(0,0,0,.6)}
+#gen h2{font:400 24px/1.2 var(--marker);text-transform:uppercase;margin:0 0 6px}
+#gen .sub{font:400 17px/1.4 var(--script);color:var(--mut);margin:0 0 10px}
+#gen textarea{width:100%;box-sizing:border-box;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:400 14px/1.5 system-ui,sans-serif;resize:vertical}
+#gen-ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{font:400 12px/1.4 system-ui,sans-serif;padding:4px 10px;border-radius:999px;color:var(--mut)}
+#gen .row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+#gen .primary{color:#0A0A0A;background:var(--cyan);border-color:var(--cyan)}
+#hint ul.why{margin:4px 0 6px 16px;padding:0}#hint ul.why li{margin:1px 0}
+#hint{max-height:38vh;overflow:auto}
+#hint ul.why{font-size:15px;line-height:1.25}
+
+#fail{padding:4px 6px}
+#simbar{flex-basis:100%;text-align:right;pointer-events:none!important;font:400 17px/1.3 var(--script)}
+#simbar[hidden]{display:none}
+#simbar>span{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px 9px;margin-top:2px;max-width:340px}
+#simbar>span:empty{display:none}
+#simbar #sim-msg{color:var(--amber);text-align:left}
+#simbar .bad{color:var(--bad);font-weight:400}
+.node[data-state]::before{content:attr(data-state);position:absolute;bottom:-17px;left:0;white-space:nowrap;font:400 13px/1 var(--script);text-transform:uppercase;color:var(--bad)}
+.node[data-state="down"]{border-color:var(--bad);filter:grayscale(.7);opacity:.6}
+.node[data-state="overloaded"]{border-color:var(--bad)}
+.node[data-state="slow"]{border-color:var(--amber)}.node[data-state="slow"]::before{color:var(--amber)}
+body.pick .node{cursor:crosshair}

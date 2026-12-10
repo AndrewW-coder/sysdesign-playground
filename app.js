@@ -3,6 +3,7 @@ const GRID = 20, NW = 120, NH = 60;
 const $ = (s, r = document) => r.querySelector(s);
 const world = $('#world'), canvas = $('#canvas'), layer = $('#edge-layer'), draft = $('#edge-draft'), ghostEl = $('#snap-ghost'), tip = $('#tooltip');
 
+var faults = {}, overUntil = {};   // block id -> 'down' | 'slow'; id -> time until it shows overloaded
 let state = { nodes: [], edges: [] }, history = [], selected = null, seq = 1, warnIds = new Set();
 
 // ---------- persistence / undo ----------
@@ -55,8 +56,9 @@ function fitView() {
   if (!state.nodes.length) { view.x = 40; view.y = 40; view.z = 1; return applyView(); }
   const x0 = Math.min(...state.nodes.map(n => n.x)), y0 = Math.min(...state.nodes.map(n => n.y));
   const x1 = Math.max(...state.nodes.map(n => n.x + NW)), y1 = Math.max(...state.nodes.map(n => n.y + NH));
-  const m = 24, z = Math.max(0.1, Math.min(1.2, (cw - 2 * m) / (x1 - x0), (ch - 2 * m) / (y1 - y0)));
-  view.z = z; view.x = (cw - (x1 - x0) * z) / 2 - x0 * z; view.y = (ch - (y1 - y0) * z) / 2 - y0 * z; applyView();
+  const m = 24, hb = $('#hint').offsetHeight + 20, top = 84, avail = ch - hb - top;   // keep clear of the zoom bar and the note box
+  const z = Math.max(0.1, Math.min(1.2, (cw - 2 * m) / (x1 - x0), (avail - m) / (y1 - y0)));
+  view.z = z; view.x = (cw - (x1 - x0) * z) / 2 - x0 * z; view.y = top + (avail - (y1 - y0) * z) / 2 - y0 * z; applyView();
 }
 function startPan(e) {
   const sx = e.clientX, sy = e.clientY, ox = view.x, oy = view.y; canvas.classList.add('panning');
@@ -100,7 +102,7 @@ function renderNode(n) {
     el = document.createElement('div'); el.className = 'node'; el.dataset.id = n.id;
     el.style.setProperty('--c', hueOf(n.type));
     el.innerHTML = `<span class="ic">${ico(n.type)}</span><span class="nm">${n.label || b.name}</span><span class="port" title="Drag to connect"></span>`;
-    el.addEventListener('pointerdown', e => { if (e.target.classList.contains('port')) startWire(e, n); else startNodeDrag(e, n, el); });
+    el.addEventListener('pointerdown', e => { if (!e.target.classList.contains('port') && window.pickNodeForFault && window.pickNodeForFault(n.id)) { e.preventDefault(); e.stopPropagation(); return; } if (e.target.classList.contains('port')) startWire(e, n); else startNodeDrag(e, n, el); });
     el.addEventListener('mouseenter', () => { if (!dragging) showTip(n.type, el); });
     el.addEventListener('mouseleave', hideTip);
     world.appendChild(el);
@@ -108,6 +110,7 @@ function renderNode(n) {
   el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
   el.classList.toggle('sel', selected === n.id);
   el.classList.toggle('warn', warnIds.has(n.id));
+  applyState(n.id);
 }
 function renderAll() {
   world.querySelectorAll('.node').forEach(e => e.remove());
@@ -289,6 +292,20 @@ tsel.addEventListener('change', () => {
   state.edges = t.edges.map(([from, to]) => ({ from, to }));
   selected = null; tsel.value = ''; renderAll(); fitView(); save();
 });
+function loadDesign(t) {
+  snapshot(); state = { nodes: [], edges: [] };
+  t.nodes.forEach(([id, type, c, r, label]) => state.nodes.push({ id, type, x: c * GRID, y: r * GRID, label }));
+  state.edges = t.edges.map(([from, to]) => ({ from, to }));
+  selected = null; if (simOn) setSim(false); showNote(t); renderAll(); fitView(); save();
+}
+const gen = $('#gen'), genText = $('#gen-text');
+['Photo sharing app for millions of users with search', 'Real-time chat app with push notifications', 'Video streaming service, global, with uploads', 'Ticket booking with payments and high availability', 'Public REST API with rate limiting and analytics'].forEach(s => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = s; b.onclick = () => { genText.value = s; genText.focus(); }; $('#gen-ex').appendChild(b);
+});
+$('#btn-gen').onclick = () => { gen.showModal(); genText.focus(); };
+$('#gen-cancel').onclick = () => gen.close();
+$('#gen-form').addEventListener('submit', e => { e.preventDefault(); const v = genText.value.trim(); if (!v) return; gen.close(); loadDesign(generateDesign(v)); });
+gen.addEventListener('click', e => { if (e.target === gen) gen.close(); });
 $('#btn-undo').onclick = undo;
 $('#btn-clear').onclick = () => { if (!state.nodes.length) return; snapshot(); state = { nodes: [], edges: [] }; showNote(null); renderAll(); save(); };
 $('#btn-export').onclick = () => {
@@ -303,24 +320,56 @@ seq = state.nodes.reduce((m, n) => Math.max(m, parseInt(String(n.id).replace(/\D
 renderConcepts(); renderAll(); fitView();
 if (!state.nodes.length) { tsel.value = 'shortener'; tsel.dispatchEvent(new Event('change')); }
 
-// ---------- traffic simulation ----------
+// ---------- traffic simulation & failures ----------
 const SVGNS = 'http://www.w3.org/2000/svg';
 const simLayer = document.createElementNS(SVGNS, 'g'); simLayer.id = 'sim-layer'; $('#edges').appendChild(simLayer);
-const SPLIT = new Set(['lb', 'gateway', 'dns', 'shard']);      // pick ONE outgoing edge
+const SPLIT = new Set(['lb', 'gateway', 'dns', 'shard']);      // pick ONE healthy outgoing edge
 const HITS = { cache: 0.7, localcache: 0.7, cdn: 0.7 };        // chance the request is answered here
+const CAP = { sql: 6, nosql: 12, shard: 16, replica: 12, web: 6, stateful: 6, micro: 6, worker: 12, search: 12, cache: 40, queue: 40, stream: 40 }; // requests per 2s window before a block is overloaded
 const speed = () => parseFloat($('#sim-speed').value);
-let simOn = false, simTimer = null, rr = {}, load = {}, total = 0;
+let simOn = false, simTimer = null, rr = {}, load = {}, total = 0, arrivals = {}, stats = { ok: 0, fail: 0 };
+let pickMode = null, spawnMul = 1, spikeTok = 0, coldUntil = 0, warmUntil = 0, msgTimer = null;
 const outs = id => state.edges.filter(e => e.from === id);
-function bump(id, kind) {
+function now() { return performance.now(); }
+
+function applyState(id) {
+  const el = $(`[data-id="${id}"]`); if (!el) return;
+  const st = faults[id] || (overUntil[id] > now() ? 'overloaded' : '');
+  if (st) el.dataset.state = st; else delete el.dataset.state;
+}
+function tagNode(id, text, kind) {
+  const el = $(`[data-id="${id}"]`); if (!el) return;
+  const t = document.createElement('span'); t.className = 'tag ' + kind; t.textContent = text; el.appendChild(t); setTimeout(() => t.remove(), 1400);
+}
+function showStats() {
+  const bar = $('#simbar'), s = $('#sim-stats'), tot = stats.ok + stats.fail;
+  bar.hidden = !simOn && !$('#sim-msg').textContent;
+  s.innerHTML = simOn ? `Served <b>${stats.ok}</b> · Failed <b class="bad">${stats.fail}</b>${tot ? ' (' + Math.round(100 * stats.fail / tot) + '%)' : ''}` : '';
+}
+function say(msg, ms = 9000) {
+  $('#sim-msg').textContent = msg; showStats(); clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => { $('#sim-msg').textContent = ''; showStats(); }, ms);
+}
+function counter(id) {
   load[id] = (load[id] || 0) + 1;
   const el = $(`[data-id="${id}"]`); if (!el) return;
   let c = el.querySelector('.cnt'); if (!c) { c = document.createElement('span'); c.className = 'cnt'; el.appendChild(c); }
   c.textContent = load[id];
-  if (kind) { const t = document.createElement('span'); t.className = 'tag ' + kind; t.textContent = kind === 'hit' ? 'cache hit' : 'throttled'; el.appendChild(t); setTimeout(() => t.remove(), 1400); }
+}
+const ok = () => { stats.ok++; showStats(); };
+function fail(id, why) { stats.fail++; showStats(); tagNode(id, why, 'drop'); }
+function hitProb(n) {
+  const base = HITS[n.type]; if (!base) return 0;
+  const t = now(); if (t < coldUntil) return 0;
+  if (t < warmUntil) return base * (t - coldUntil) / (warmUntil - coldUntil);
+  return base;
 }
 function pickNext(n) {
-  const o = outs(n.id); if (!o.length) return [];
-  if (SPLIT.has(n.type)) { rr[n.id] = ((rr[n.id] ?? -1) + 1) % o.length; return [o[rr[n.id]]]; }
+  let o = outs(n.id); if (!o.length) return [];
+  if (SPLIT.has(n.type)) {
+    o = o.filter(e => faults[e.to] !== 'down'); if (!o.length) return [];   // health checks skip dead backends
+    rr[n.id] = ((rr[n.id] ?? -1) + 1) % o.length; return [o[rr[n.id]]];
+  }
   return o;
 }
 function sendDot(edge, color, done) {
@@ -330,34 +379,83 @@ function sendDot(edge, color, done) {
   const dot = document.createElementNS(SVGNS, 'circle'); dot.setAttribute('r', 5); dot.setAttribute('class', 'req'); dot.style.fill = color;
   simLayer.appendChild(dot);
   const len = path.getTotalLength(), dur = Math.max(700, len / 0.22) / speed(), t0 = performance.now();
-  (function step(now) {
-    const k = Math.min(1, (now - t0) / dur), p = path.getPointAtLength(k * len);
+  (function step(ts) {
+    const k = Math.min(1, (ts - t0) / dur), p = path.getPointAtLength(k * len);
     dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y);
     if (k < 1) requestAnimationFrame(step); else { dot.remove(); done(); }
   })(t0);
 }
+function forward(n, color, depth, seen) {
+  const o = outs(n.id);
+  if (!o.length) return ok();                                   // end of the line: request served
+  const next = pickNext(n);
+  if (!next.length) return fail(n.id, SPLIT.has(n.type) ? 'no healthy backend' : 'dead end');
+  const go = () => next.forEach(e => sendDot(e, color, () => arrive(e.to, color, depth + 1, seen)));
+  if (faults[n.id] === 'slow') setTimeout(go, 2200 / speed()); else go();
+}
 function arrive(id, color, depth, seen) {
   const n = nodeById(id); if (!n) return;
   if (depth > 14 || seen.has(id)) return; seen = new Set(seen).add(id);
-  if (HITS[n.type] && Math.random() < HITS[n.type]) { bump(id, 'hit'); return; }   // cache hit: stop here
-  if (n.type === 'limiter' && Math.random() < 0.15) { bump(id, 'drop'); return; }   // throttled
-  bump(id);
-  pickNext(n).forEach(e => sendDot(e, color, () => arrive(e.to, color, depth + 1, seen)));
+  if (faults[id] === 'down') {
+    if (HITS[n.type]) { tagNode(id, 'cache down → DB', 'drop'); return forward(n, color, depth, seen); }  // cache outage: requests fall through
+    return fail(id, 'down');
+  }
+  arrivals[id] = (arrivals[id] || []).filter(t => now() - t < 2000 / speed()); arrivals[id].push(now());
+  if (arrivals[id].length > (CAP[n.type] || 30)) {
+    overUntil[id] = now() + 1500; applyState(id); setTimeout(() => applyState(id), 1600);
+    if (Math.random() < 0.8) return fail(id, 'overloaded');
+  }
+  counter(id);
+  if (HITS[n.type]) {
+    if (Math.random() < hitProb(n)) { tagNode(id, 'cache hit', 'hit'); return ok(); }
+    if (now() < coldUntil && Math.random() < 0.4) tagNode(id, 'miss', 'drop');
+  }
+  if (n.type === 'limiter' && Math.random() < 0.15) return tagNode(id, 'throttled', 'drop');
+  forward(n, color, depth, seen);
 }
 function spawn() {
   const hasIn = new Set(state.edges.map(e => e.to));
   let srcs = state.nodes.filter(n => !hasIn.has(n.id) && outs(n.id).length);
   const cl = srcs.filter(n => n.type === 'client'); if (cl.length) srcs = cl;
   if (!srcs.length) return;
-  const n = srcs[Math.floor(Math.random() * srcs.length)];
-  const color = '#F2C14E'; total++;
-  bump(n.id); pickNext(n).forEach(e => sendDot(e, color, () => arrive(e.to, color, 1, new Set([n.id]))));
+  const n = srcs[Math.floor(Math.random() * srcs.length)]; total++;
+  counter(n.id); forward(n, '#F2C14E', 0, new Set([n.id]));
 }
+function restartTimer() { clearInterval(simTimer); if (simOn) simTimer = setInterval(spawn, 1300 / speed() / spawnMul); }
 function setSim(on) {
-  simOn = on; clearInterval(simTimer);
+  simOn = on;
   const btn = $('#sim'); btn.textContent = on ? '■ Stop traffic' : '▶ Simulate traffic'; btn.classList.toggle('on', on);
-  if (on) { load = {}; total = 0; document.querySelectorAll('.cnt').forEach(c => c.remove()); spawn(); simTimer = setInterval(spawn, 1300 / speed()); }
+  if (on) { load = {}; arrivals = {}; total = 0; stats = { ok: 0, fail: 0 }; document.querySelectorAll('.cnt').forEach(c => c.remove()); spawn(); }
+  restartTimer(); showStats();
 }
+function setSpike(mul, ms) { const tok = ++spikeTok; spawnMul = mul; restartTimer(); setTimeout(() => { if (tok === spikeTok) { spawnMul = 1; restartTimer(); } }, ms); }
+function setPick(mode) {
+  pickMode = mode; document.body.classList.toggle('pick', !!mode);
+  if (mode) say(mode === 'down' ? 'Click a block to take it down. Click it again to bring it back. (Esc to cancel)' : 'Click a block to make it slow. Click it again to fix it. (Esc to cancel)', 20000);
+}
+function pickNode(id) {
+  const mode = pickMode; setPick(null); $('#sim-msg').textContent = '';
+  if (faults[id] === mode) delete faults[id]; else faults[id] = mode; applyState(id);
+  if (!simOn) setSim(true);
+  const n = nodeById(id), nm = n.label || BLOCKS[n.type].name;
+  say(faults[id] === 'down' ? `${nm} is down. Does the system keep serving? Load balancers skip it; anything that depends on it directly fails.` : faults[id] === 'slow' ? `${nm} is slow. Requests wait on it, so callers pile up behind it.` : `${nm} is back.`);
+}
+window.pickNodeForFault = id => { if (!pickMode) return false; pickNode(id); return true; };
+$('#fail').onchange = e => {
+  const v = e.target.value; e.target.value = ''; setPick(null); if (!v) return;
+  if (v === 'kill') setPick('down');
+  else if (v === 'slow') setPick('slow');
+  else if (v === 'restore') { Object.keys(faults).forEach(k => { delete faults[k]; applyState(k); }); coldUntil = warmUntil = 0; spawnMul = 1; spikeTok++; restartTimer(); say('Everything restored.', 3000); }
+  else {
+    if (!simOn) setSim(true);
+    if (v === 'spike') { setSpike(8, 9000 / speed()); say('Traffic spike: 8× the requests. Every block has limited capacity, so watch which one overloads first. Adding servers or a cache is the fix.'); }
+    if (v === 'stampede') {
+      coldUntil = now() + 6000 / speed(); warmUntil = coldUntil + 4000 / speed(); setSpike(8, 6000 / speed());
+      say('Cache stampede: a hot key expired, so every request misses at once and falls through to the database. Watch it overload, then recover as the cache refills.');
+    }
+  }
+};
+addEventListener('keydown', e => { if (e.key === 'Escape' && pickMode) { setPick(null); $('#sim-msg').textContent = ''; showStats(); } });
 $('#sim').onclick = () => setSim(!simOn);
-$('#sim-speed').onchange = () => { if (simOn) { clearInterval(simTimer); simTimer = setInterval(spawn, 1300 / speed()); } };
+$('#sim-speed').onchange = restartTimer;
 })();
