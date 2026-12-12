@@ -325,6 +325,7 @@ if (!state.nodes.length) { tsel.value = 'shortener'; tsel.dispatchEvent(new Even
 // ---------- traffic simulation & failures ----------
 const SVGNS = 'http://www.w3.org/2000/svg';
 const simLayer = document.createElementNS(SVGNS, 'g'); simLayer.id = 'sim-layer'; $('#edges').appendChild(simLayer);
+const ALT = new Set(['lb', 'gateway', 'web', 'micro', 'stateful', 'cdn', 'dns']);   // same-kind targets = alternatives
 const SPLIT = new Set(['client', 'lb', 'gateway', 'dns', 'shard']);      // pick ONE healthy outgoing edge
 const HITS = { cache: 0.7, localcache: 0.7, cdn: 0.7 };        // chance the request is answered here
 const CAP = { sql: 6, nosql: 12, shard: 16, replica: 12, web: 6, stateful: 6, micro: 6, worker: 12, search: 12, cache: 40, queue: 40, stream: 40 }; // requests per 2s window before a block is overloaded
@@ -372,7 +373,14 @@ function pickNext(n) {
     o = o.filter(e => faults[e.to] !== 'down'); if (!o.length) return [];   // health checks skip dead backends
     rr[n.id] = ((rr[n.id] ?? -1) + 1) % o.length; return [o[rr[n.id]]];
   }
-  return o;
+  // Several targets of the same interchangeable kind (2 load balancers, 2 app servers...) are alternatives: pick one.
+  const out = [], groups = {};
+  o.forEach(e => { const t = nodeById(e.to)?.type; if (ALT.has(t)) (groups[t] = groups[t] || []).push(e); else out.push(e); });
+  for (const [t, es] of Object.entries(groups)) {
+    const live = es.filter(e => faults[e.to] !== 'down'), pool = live.length ? live : es, key = n.id + ':' + t;
+    rr[key] = ((rr[key] ?? -1) + 1) % pool.length; out.push(pool[rr[key]]);
+  }
+  return out;
 }
 function sendDot(edge, color, done) {
   const a = nodeById(edge.from), b = nodeById(edge.to); if (!a || !b) return;
