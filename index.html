@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System Design Playground</title>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <header>
@@ -15,6 +15,7 @@
     <button id="btn-undo" title="Ctrl+Z">Undo</button>
     <button id="btn-clear">Clear</button>
     <button id="btn-export">Export JSON</button>
+    <button id="btn-help" title="Show the welcome guide" aria-label="Help">?</button>
   </div>
 </header>
 <main>
@@ -28,16 +29,25 @@
       <div id="snap-ghost"></div>
     </div>
     <div id="zoombar"><button id="sim" title="Send fake requests through your design to see how load is distributed">▶ Simulate traffic</button><select id="sim-speed" title="Simulation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select><select id="fail" title="Inject a failure into the running simulation"><option value="">Break something…</option><option value="kill">Take a block down</option><option value="slow">Make a block slow</option><option value="stampede">Cache stampede</option><option value="spike">Traffic spike</option><option value="restore">Restore everything</option></select><div id="simbar" hidden><span id="sim-stats"></span> <span id="sim-msg"></span></div><button id="zoom-out" title="Zoom out (scroll)">−</button><button id="zoom-pct" title="Reset to 100%">100%</button><button id="zoom-in" title="Zoom in (scroll)">+</button><button id="zoom-fit" title="Zoom to fit all blocks">Fit</button></div>
-    <div id="hint">Drag blocks from the left onto the canvas. Drag the <b>●</b> handle from one block onto another to connect. Click a connection or select a block + <kbd>Del</kbd> to remove. Drag the background to pan, scroll to zoom.</div>
+    <div id="hint"><b>Hover</b> a block for its pros and cons. Drag blocks from the left onto the canvas. Drag the <b>●</b> handle from one block onto another to connect. Click a connection or select a block + <kbd>Del</kbd> to remove. Drag the background to pan, scroll to zoom.</div>
   </section>
   <aside id="side">
-    <nav><button class="tab active" data-tab="concepts">Concepts</button><button class="tab" data-tab="review">Review <i id="badge"></i></button><button class="tab" data-tab="interview">Interview</button></nav>
-    <div id="tab-concepts" class="tabbody"><input id="search" placeholder="Search concepts…"><div id="concept-list"></div></div>
+    <nav><button class="tab active" data-tab="interview">Interview</button><button class="tab" data-tab="concepts">Concepts</button><button class="tab" data-tab="review" title="Checks your design for common problems">Review <i id="badge" title="Problems found in your design"></i></button></nav>
+    <div id="tab-concepts" class="tabbody" hidden><input id="search" placeholder="Search concepts…"><div id="concept-list"></div></div>
     <div id="tab-review" class="tabbody" hidden></div>
-    <div id="tab-interview" class="tabbody" hidden></div>
+    <div id="tab-interview" class="tabbody"></div>
   </aside>
 </main>
 <div id="tooltip" hidden></div>
+<dialog id="welcome">
+  <h2>Welcome</h2>
+  <p class="sub">Practise system design the way interviews ask for it. What do you want to do?</p>
+  <div class="w-choices">
+    <button data-go="interview" class="primary"><b>Practice an interview</b><span>Guided: requirements, numbers, API, diagram, follow-ups.</span></button>
+    <button data-go="explore"><b>Explore a design</b><span>Hover blocks for pros and cons, press Simulate traffic, then break something.</span></button>
+    <button data-go="scratch"><b>Build from scratch</b><span>Start with an empty canvas. Drag blocks in from the left.</span></button>
+  </div>
+</dialog>
 <dialog id="gen">
   <form method="dialog" id="gen-form">
     <h2>Describe your system</h2>
@@ -47,10 +57,10 @@
     <div class="row"><button type="button" id="gen-cancel">Cancel</button><button type="submit" id="gen-go" class="primary">Generate design</button></div>
   </form>
 </dialog>
-<script src="icons.js?v=19"></script>
-<script src="data.js?v=19"></script>
-<script src="gen.js?v=19"></script>
-<script src="app.js?v=19"></script>
-<script src="interview.js?v=19"></script>
+<script src="icons.js?v=20"></script>
+<script src="data.js?v=20"></script>
+<script src="gen.js?v=20"></script>
+<script src="app.js?v=20"></script>
+<script src="interview.js?v=20"></script>
 </body>
 </html>

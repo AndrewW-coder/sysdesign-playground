@@ -45,7 +45,7 @@ function hideTip() { tip.hidden = true; }
 // ---------- geometry ----------
 const snap = v => Math.round(v / GRID) * GRID;
 const view = { x: 0, y: 0, z: 1 };
-function applyView() { world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`; $('#zoom-pct').textContent = Math.round(view.z * 100) + '%'; }
+function applyView() { world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`; world.style.setProperty('--z', view.z); world.classList.toggle('lowz', view.z < 0.8); $('#zoom-pct').textContent = Math.round(view.z * 100) + '%'; }
 function toWorld(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left - view.x) / view.z, y: (e.clientY - r.top - view.y) / view.z }; }
 function zoomAt(f, cx, cy) { // cx,cy: point in canvas-pixel coords that stays fixed
   const z = Math.max(0.1, Math.min(2, view.z * f)), k = z / view.z;
@@ -211,12 +211,14 @@ addEventListener('keydown', e => {
 world.addEventListener('pointerdown', e => { if (e.target === world || e.target.id === 'edges') { select(null); startPan(e); } });
 
 // ---------- review / analysis ----------
-const tab = {}; document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
-  ['concepts', 'review', 'interview'].forEach(t => { $('#tab-' + t).hidden = b.dataset.tab !== t; });
-  $('main').classList.toggle('wide', b.dataset.tab === 'interview');
+function openTab(name) {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === name));
+  ['concepts', 'review', 'interview'].forEach(t => { $('#tab-' + t).hidden = name !== t; });
+  $('main').classList.toggle('wide', name === 'interview');
+  try { localStorage.setItem('sdp-tab', name); } catch {}
   requestAnimationFrame(() => fitView());
-}));
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
 function analyze() {
   const N = state.nodes, E = state.edges, ofType = (...t) => N.filter(n => t.includes(n.type));
   const out = id => E.filter(e => e.from === id).map(e => nodeById(e.to)).filter(Boolean);
@@ -473,7 +475,7 @@ function killType(type, count) {
   say(type === 'cache' ? 'Cache is down: reads fall through to the database. Watch what happens to the database.' : `${ns.length > 1 && !count ? 'All' : 'One'} ${BLOCKS[type].name.toLowerCase()} is down.${['web', 'micro', 'stateful'].includes(type) ? ' The load balancer skips it, so users should not notice.' : ''}`);
 }
 window.sdp = {
-  state: () => state, load: loadDesign,
+  state: () => state, load: loadDesign, openTab,
   run(name, arg) {
     if (name === 'kill-type') return killType(arg.type, arg.count);
     const f = $('#fail'); f.value = name; f.dispatchEvent(new Event('change'));

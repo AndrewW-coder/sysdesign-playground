@@ -51,7 +51,7 @@ aside{background:var(--bg);overflow:auto}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:13px}
 #side{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;min-height:0}
 #side nav{display:flex;border-bottom:1px solid var(--line)}
-.tab{flex:1;border:0;border-radius:0;background:transparent;padding:11px;font:400 12px var(--marker);text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.tab{flex:1;white-space:nowrap;border:0;border-radius:0;background:transparent;padding:11px 4px;font:400 12px var(--marker);text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
 .tab.active{border-bottom:2px solid var(--amber);color:var(--amber)}
 .tabbody{padding:10px;overflow:auto;flex:1}
 #search{width:100%;margin-bottom:8px;background:var(--panel)}
@@ -148,3 +148,17 @@ main.wide{grid-template-columns:clamp(130px,15vw,200px) minmax(0,1fr) clamp(300p
 .iv-drill{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:var(--bg)}
 .iv-q{margin:0 0 4px}
 .iv-nav{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+
+#btn-help{min-width:34px;font-family:var(--marker)}
+#world.lowz .node .ic{display:none}
+#world.lowz .node .nm{font-size:min(17px,calc(9.5px / var(--z,1)));line-height:1.15;padding:0 4px}
+dialog#welcome{background:var(--panel,#121212);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:20px 22px;width:min(520px,92vw)}
+dialog#welcome::backdrop{background:rgba(0,0,0,.65)}
+#welcome h2{font:400 24px/1.2 var(--marker);text-transform:uppercase;margin:0 0 6px}
+#welcome .sub{font:400 18px/1.4 var(--script);color:var(--mut);margin:0 0 12px}
+.w-choices{display:grid;gap:8px}
+.w-choices button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 13px;border-radius:12px}
+.w-choices button b{font:400 14px var(--marker);text-transform:uppercase}
+.w-choices button span{font-size:13px;color:var(--mut);font-weight:400}
+.w-choices button.primary{border-color:var(--amber)}
+.w-choices button.primary b{color:var(--amber)}

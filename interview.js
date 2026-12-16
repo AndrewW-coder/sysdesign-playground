@@ -194,3 +194,21 @@ const INTERVIEWS = [{
     const list = document.getElementById('iv-checks'); if (list) renderChecks(list, iv.steps[S.step]);
   });
 })();
+
+// ---------- welcome + remembered tab ----------
+(function () {
+  const dlg = document.getElementById('welcome'); if (!dlg) return;
+  let seen = false; try { seen = !!localStorage.getItem('sdp-seen'); } catch {}
+  const tab = (() => { try { return localStorage.getItem('sdp-tab'); } catch { return null; } })();
+  sdp.openTab(['interview', 'concepts', 'review'].includes(tab) ? tab : 'interview');
+  const close = () => { try { localStorage.setItem('sdp-seen', '1'); } catch {} dlg.close(); };
+  dlg.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+    const go = b.dataset.go; close();
+    if (go === 'interview') sdp.openTab('interview');
+    else if (go === 'explore') sdp.openTab('concepts');
+    else { sdp.load({ name: '', note: '', nodes: [], edges: [] }); sdp.openTab('concepts'); }
+  });
+  dlg.addEventListener('cancel', () => { try { localStorage.setItem('sdp-seen', '1'); } catch {} });
+  document.getElementById('btn-help').onclick = () => dlg.showModal();
+  if (!seen) dlg.showModal();
+})();
